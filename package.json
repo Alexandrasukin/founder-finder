@@ -1,0 +1,27 @@
+{
+  "name": "founder-finder",
+  "version": "1.0.0",
+  "description": "Find company founders using Wikipedia",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test:e2b": "node test-e2b.mjs",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@e2b/code-interpreter": "^2.3.3",
+    "better-sqlite3": "^12.6.2",
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "e2b": "^2.11.1",
+    "express": "^5.2.1"
+  }
+}

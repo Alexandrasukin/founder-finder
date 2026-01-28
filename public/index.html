@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Founder Finder</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .search-box {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        .input-group input {
+            flex: 1;
+        }
+        button {
+            padding: 12px 24px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            display: block;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            display: block;
+        }
+        .result.loading {
+            background: #e7f1ff;
+            border: 1px solid #b6d4fe;
+            color: #084298;
+            display: block;
+        }
+        .founder-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .history-box {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-info {
+            flex: 1;
+        }
+        .history-website {
+            font-weight: 600;
+            color: #333;
+        }
+        .history-founder {
+            color: #28a745;
+            margin-top: 4px;
+        }
+        .history-founder.not-found {
+            color: #dc3545;
+        }
+        .history-date {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+        .delete-btn {
+            background: #dc3545;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        .empty-state {
+            text-align: center;
+            color: #888;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Founder Finder</h1>
+
+    <div class="search-box">
+        <label for="website">Website</label>
+        <div class="input-group">
+            <input type="text" id="website" placeholder="e.g., stripe.com">
+            <button id="searchBtn" onclick="findFounder()">Search</button>
+        </div>
+        <p class="hint">Searches the website's about, team, and company pages for founder information</p>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <div class="history-box">
+        <h2>Search History</h2>
+        <ul id="historyList" class="history-list">
+            <li class="empty-state">No searches yet</li>
+        </ul>
+    </div>
+
+    <script>
+        // Load search history on page load
+        loadHistory();
+
+        async function findFounder() {
+            const website = document.getElementById('website').value.trim();
+            const searchBtn = document.getElementById('searchBtn');
+
+            if (!website) {
+                showResult('error', 'Please enter a website');
+                return;
+            }
+
+            showResult('loading', 'Searching website for founder info...');
+            searchBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ website })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showResult('error', data.error || 'Search failed');
+                    return;
+                }
+
+                if (data.founder) {
+                    showResult('success', `<div>Founder of ${data.website}:</div><div class="founder-name">${data.founder}</div>`);
+                } else {
+                    showResult('error', `Could not find founder information for ${data.website}`);
+                }
+
+                // Refresh history
+                loadHistory();
+
+            } catch (err) {
+                showResult('error', `Error: ${err.message}`);
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/searches');
+                const searches = await response.json();
+
+                const historyList = document.getElementById('historyList');
+
+                if (searches.length === 0) {
+                    historyList.innerHTML = '<li class="empty-state">No searches yet</li>';
+                    return;
+                }
+
+                historyList.innerHTML = searches.map(search => `
+                    <li class="history-item">
+                        <div class="history-info">
+                            <div class="history-website">${search.website}</div>
+                            <div class="history-founder ${search.founder ? '' : 'not-found'}">
+                                ${search.founder || 'Founder not found'}
+                            </div>
+                            <div class="history-date">${formatDate(search.searched_at)}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteSearch(${search.id})">Delete</button>
+                    </li>
+                `).join('');
+
+            } catch (err) {
+                console.error('Failed to load history:', err);
+            }
+        }
+
+        async function deleteSearch(id) {
+            try {
+                await fetch(`/api/searches/${id}`, { method: 'DELETE' });
+                loadHistory();
+            } catch (err) {
+                console.error('Failed to delete:', err);
+            }
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        }
+
+        function showResult(type, message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = message;
+        }
+
+        // Allow Enter key to search
+        document.getElementById('website').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') findFounder();
+        });
+    </script>
+</body>
+</html>
